@@ -34,7 +34,7 @@ I want to make this design accessible to anyone, anywhere—that's why I'm stick
 - **MCU (`STM32F401`):** I chose the STM32F401 because it's what I had lying around, and it's cheap and powerful. Any decent MCU with a **fast ADC** will work well here. Preferably, you'd pick one with a **built-in DAC** for the small-signal inductance/ESR stage (since the F401 doesn't have an internal DAC, I'll handle excitation with filtered PWM or an external DAC).
 - **Pulse Driver:** Starting with a discrete, jellybean-component MOSFET driver so anyone can reproduce or tweak it easily without relying on hard-to-find ICs.
 
-For full details on why I chose each part, what you can substitute it with, and how the circuit works, check out the **[Design Log](https://github.com/AhmedH2O/Power-L-Meter/blob/main/design-log.md)**.
+For full details on why I chose each part, what you can substitute it with, and how the circuit works, check out the **[Design Logs](https://github.com/AhmedH2O/Power-L-Meter/blob/main/Design-Logs.md)**.
 
 ## Current Progress
 
