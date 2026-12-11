@@ -48,6 +48,8 @@ Before starting Rev 3, I simplified the v1 architecture to focus on what actuall
 ![IR2110S Pulse Driver with LM393N Overcurrent Cutoff](./Schematics/IR2110S-Based-Pulse.png)
 
 * **Simulation file:** [IR2110S-Based-Pulse.asc](./Simulations/IR2110S-Based-Pulse.asc)
+<h6>Note : I used an LTspice Library made by Bordodynov on <a href = "http://bordodynov.ltwiki.org/">Library link</a>
+to add the design model of the IR2110 Mosfet driver and the IRFZ44N Mosfet and many other power electronics models</h6>
 
 **Design choices:**
 * **Gate driver (`IR2110S`):** Dedicated 2 A peak driver with matched ~120 ns turn-on and ~94 ns turn-off propagation delays, keeping microsecond pulses accurate without stretching. Used low-side only (`HIN`, `VS`, and `VB` tied to GND, `HO` left unconnected). Since the LTspice library only provides the 14-pin DIP `IR2110` symbol, the physical 16-pin SOIC `IR2110S` pin numbers are noted directly on the schematic.
