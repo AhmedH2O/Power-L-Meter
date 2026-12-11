@@ -1,6 +1,6 @@
 # Power-L-Meter
 
-An open-source inductance (L), DC resistance (DCR), and high-current saturation (I<sub>sat</sub>) meter built specifically for power electronics.
+An open-source inductance (L), DC resistance (DCR), and high-current saturation (I<sub>sat</sub> = 20A Max)  meter built specifically for power electronics.
 
 > **Status:** Prototyping. The pulse driver and hardware overcurrent protection are verified in simulation and moving to bench testing.
 
