@@ -63,7 +63,7 @@ Before starting Rev 3, I simplified the v1 architecture to focus on what actuall
 
 These design choices are already mapped out for the next phase once the driver board is verified on the bench:
 
-* **Capacitor bank:** `4 x 1 mF` (4 mF total) Rubycon electrolytics in parallel. Keeps voltage droop around ~1% on a 50 µs pulse and ~4% on a 200 µs pulse at 20 A peak.
+* **Capacitor bank:** `4 x 1 mF` (4 mF total) electrolytics in parallel. Keeps voltage droop around ~1% on a 50 µs pulse and ~4% on a 200 µs pulse at 20 A peak.
 * **Direct shunt ADC sensing (no op-amp buffer):** At `0.11 Ω`, 20 A gives 2.2 V (30 A full scale at 3.3 V, ~7.3 mA per 12-bit ADC step). Since the shunt is already very low impedance, no buffer op-amp is needed (and common single-supply op-amps like the `LM358` are far too slow for microsecond ramps).
 * **ADC input clamping (`1N4148` split clamp instead of a Zener):** Low-voltage 3.3 V Zeners have a soft knee and leak current well before 3.3 V, which would bend readings right around the 18 to 25 A region. Instead, the shunt feeds the ADC through a split clamp (`47 Ω` -> dual `1N4148` diodes to 3.3 V and GND -> `47 Ω` -> `220 pF` ceramic cap to GND). This keeps fault current into the MCU pin safely under 5 mA while adding only ~21 ns of RC delay and giving the ADC a stiff local charge reservoir.
 * **Live `V<sub>cap</sub>` sensing:** Because the `STM32F401` only has one ADC, it stays dedicated to the shunt at full sampling speed during the ramp. `V<sub>cap</sub>` will be sampled right before the pulse and right before MOSFET turn-off (while still under load, capturing both capacitive droop and bank ESR sag) through a `3.9 kΩ` / `1 kΩ` divider with a `1 nF` cap (~800 ns time constant).
