@@ -1,6 +1,6 @@
 # Design Logs
 
-This folder documents the hardware iterations, failed attempts, LTspice simulation files, and key engineering decisions behind the Power-L-Meter. All simulations were built and verified in LTspice 26.2.1.
+This folder contains the hardware iterations, failed attempts, LTspice simulation files, and notes on why things were built the way they are. Simulations were run in LTspice and later verified on the bench.
 
 ---
 
@@ -8,13 +8,13 @@ This folder documents the hardware iterations, failed attempts, LTspice simulati
 
 ![Discrete 4-BJT Gate Driver](./Schematics/4bjt.png)
 
-* **Simulation file:** [4bjt.asc](./Simulations/4bjt.asc)
+- **Simulation file:** [4bjt.asc](./Simulations/4bjt.asc)
 
 **Goal:** Build the MOSFET pulse driver entirely out of cheap, jellybean BJTs so anyone could build or modify it without needing a dedicated gate driver IC.
 
 **Why it was dropped:**
-* **Pulse stretching and delay:** BJT saturation storage time and slow turn-off transitions introduced large propagation delays and stretched short microsecond pulses, making clean sub-100 ns switching unreliable.
-* **Protection complexity:** Adding fast, reliable overcurrent shutdown and stuck-high protection onto a discrete BJT driver got messy fast and still left the MOSFET exposed during short faults.
+- **Pulse stretching and delay:** BJT saturation storage time and slow turn-off transitions introduced large propagation delays and stretched short microsecond pulses, making fast switching unreliable.
+- **Protection complexity:** Adding fast overcurrent shutdown and stuck-high protection onto a discrete BJT driver got messy quickly and still left the MOSFET exposed during short faults.
 
 ---
 
@@ -22,24 +22,24 @@ This folder documents the hardware iterations, failed attempts, LTspice simulati
 
 ![Dual LM311 Pulse Driver](./Schematics/2lm311.png)
 
-* **Simulation file:** [2lm311.asc](./Simulations/2lm311.asc)
+- **Simulation file:** [2lm311.asc](./Simulations/2lm311.asc)
 
 **Goal:** Speed up switching transitions and integrate fast threshold detection using `LM311` comparators.
 
 **Why it was dropped:**
-* **Not ground-sensing on a single supply:** The `LM311` input stage needs to stay roughly 0.5 V above ground. Reading a low-side current shunt sitting at 0 V while idle violates its input floor and invites false trips or oscillation.
-* **Not a real gate driver:** Driving power MOSFET gate capacitance cleanly at high currents while managing a latched shutdown with discrete comparator logic proved too finicky compared to a dedicated driver IC.
+- **Not ground-sensing on a single supply:** The `LM311` input stage needs to stay roughly 0.5 V above ground. Reading a low-side current shunt sitting at 0 V while idle violates its input floor and invites false trips or oscillation.
+- **Not a real gate driver:** Driving power MOSFET gate capacitance cleanly at high currents while handling a latched shutdown with discrete comparator logic was too finicky compared to using a dedicated driver IC.
 
 ---
 
 ## 3. Scope & Architecture Changes (Settling on v1)
 
-Before starting Rev 3, I simplified the v1 architecture to focus on what actually matters for power inductors:
+Before starting Rev 3, I simplified the v1 architecture to focus on what is actually needed for power inductors:
 
-* **Single-pulse L and I<sub>sat</sub> (no AC pre-test needed):** A single voltage pulse gives both initial inductance (L<sub>0</sub>) and saturation current (I<sub>sat</sub>) directly from `V<sub>L</sub> = L * (di/dt)`. Subtracting the loop voltage drops (`I * (R<sub>shunt</sub> + R<sub>DS(on)</sub> + DCR + ESR<sub>bank</sub>)`) from `V<sub>cap</sub>` gives an accurate inductance curve without needing a separate AC RLC measurement first.
-* **Why sub-1 µs measurement pulses aren't needed:** Very small inductors do not require nanosecond pulses. Lowering `V<sub>cap</sub>` stretches the current ramp cleanly into a measurable microsecond window, keeping it out of the first few hundred nanoseconds of turn-on ringing and giving the ADC enough samples to calculate a clean slope.
-* **Why 200 kHz AC ESR was removed from v1:** At 100 to 200 kHz, a typical power inductor sits at a phase angle around 89.8 degrees, so even a tiny phase error in the analog front-end destroys ESR accuracy. Keeping v1 focused on pulse L / I<sub>sat</sub> and DCR avoids turning this into two completely different instruments.
-* **4-wire Kelvin DCR without discrete op-amps:** Measuring DCR is mandatory so the pulse math can subtract winding resistance accurately. Instead of fighting resistor-matching errors, offset voltage, and oscillation in a discrete op-amp differential amplifier, v1 will use a switched 50 to 100 mA DC sink and read the Kelvin voltage drop directly with an `INA226` over I2C (handles up to 36 V common-mode natively with sub-milliohm resolution).
+- **Single-pulse L and I<sub>sat</sub> (no AC pre-test needed):** A single voltage pulse gives both initial inductance (L<sub>0</sub>) and saturation current (I<sub>sat</sub>) directly from V<sub>L</sub> = L * (di/dt). Subtracting the loop voltage drops (I * (R<sub>shunt</sub> + R<sub>DS(on)</sub> + DCR + ESR<sub>bank</sub>)) from V<sub>cap</sub> gives the inductance curve without needing a separate AC RLC measurement first.
+- **Why sub-1 µs measurement pulses aren't needed:** Very small inductors do not require nanosecond pulses. Lowering V<sub>cap</sub> stretches the current ramp into a measurable microsecond window, keeping it out of the first few hundred nanoseconds of turn-on ringing and giving the ADC enough samples for a clean slope.
+- **Why 200 kHz AC ESR was removed from v1:** At 100 to 200 kHz, a typical power inductor sits at a phase angle around 89.8 degrees, so even a tiny phase error in the analog front-end destroys ESR accuracy. Keeping v1 focused on pulse L / I<sub>sat</sub> and DCR avoids turning this into two completely different instruments.
+- **4-wire Kelvin DCR without discrete op-amps:** Measuring DCR is needed so the pulse math can subtract winding resistance. Instead of dealing with resistor-matching errors, offset voltage, and oscillation in a discrete op-amp differential amplifier, v1 will use a switched 50 to 100 mA DC sink and read the Kelvin voltage drop .
 
 ---
 
@@ -47,25 +47,53 @@ Before starting Rev 3, I simplified the v1 architecture to focus on what actuall
 
 ![IR2110S Pulse Driver with LM393N Overcurrent Cutoff](./Schematics/IR2110S-Based-Pulse.png)
 
-* **Simulation file:** [IR2110S-Based-Pulse.asc](./Simulations/IR2110S-Based-Pulse.asc)
-<h6>Note : I used an LTspice Library made by Bordodynov on <a href = "http://bordodynov.ltwiki.org/">Library link</a>
-to add the design model of the IR2110 Mosfet driver and the IRFZ44N Mosfet and many other power electronics models</h6>
+- **Simulation file:** [IR2110S-Based-Pulse.asc](./Simulations/IR2110S-Based-Pulse.asc)
 
-**Design choices:**
-* **Gate driver (`IR2110S`):** Dedicated 2 A peak driver with matched ~120 ns turn-on and ~94 ns turn-off propagation delays, keeping microsecond pulses accurate without stretching. Used low-side only (`HIN`, `VS`, and `VB` tied to GND, `HO` left unconnected). Since the LTspice library only provides the 14-pin DIP `IR2110` symbol, the physical 16-pin SOIC `IR2110S` pin numbers are noted directly on the schematic.
-* **MOSFET choice (`IRFZ44N` over `IRF1404`):** Even though the `IRF1404` has lower R<sub>DS(on)</sub> (~4 mΩ vs 17.5 mΩ), its total gate charge is about 3x higher (~196 nC vs ~63 nC). With a 6 Ω gate resistor, the `IRFZ44N` easily hits sub-100 ns rise/fall times and gives 55 V V<sub>DS</sub> headroom instead of 40 V.
-* **Hardware overcurrent cutoff (`LM393N` into `SD`):** Switched to the `LM393N` because it is true ground-sensing down to 0 V. It is powered from 12 V so the input stage has plenty of headroom for the ~2.2 V reference, while its open-collector output is pulled up to 3.3 V with a 1 kΩ resistor directly into `IR2110S` Pin 13 (`SD`), so 12 V can never reach the 3.3 V logic side.
-* **Cycle-by-cycle latching:** When current crosses ~20 A across the `0.11 Ω` shunt, `SD` snaps to 3.3 V and the `IR2110S` latches the gate OFF internally in under ~0.5 µs. Even after current drops back to 0 A and `SD` returns low, the MOSFET stays locked off for the rest of the MCU pulse until the next rising edge on `LIN`. This makes it safe to clip on unknown inductors without relying on software reaction time.
+<h6>Note: I used an LTspice library made by Bordodynov (<a href="http://bordodynov.ltwiki.org/">Library link</a>) for the IR2110 MOSFET driver, IRFZ44N MOSFET, and other power electronics models.</h6>
 
-**Verification:** Simulated in LTspice 26.2.1 on a resistive dummy load (`3 Ω` for normal switching pass, `0.5 Ω` to trigger and verify the ~20 A shutdown and latch). Ready to solder and validate on the oscilloscope before adding the cap bank and ADC stage.
+**Component requirements & choices:**
+
+The parts below are not the only options. I picked what I had available based on the circuit requirements, so plenty of alternatives will work fine as long as they meet the same design logic:
+
+- **Gate driver (used `IR2110S`):** Needs enough peak output current to charge and discharge the MOSFET gate quickly, reasonably low and matched turn-on/turn-off propagation delays (roughly 200 ns or less, though slightly slower is fine as long as turn-on and turn-off match so pulses don't stretch), 3.3 V logic compatibility, and ideally a shutdown (`SD`) pin for hardware overcurrent cutoff. I used an `IR2110S` because I had it on hand (2 A drive, ~120 ns / ~94 ns delays, latched `SD` pin). Only the low-side channel is used (`HIN`, `VS`, and `VB` tied to GND, `HO` left unconnected). Since the LTspice library only has the 14-pin DIP `IR2110` symbol, the physical 16-pin SOIC `IR2110S` pin numbers are noted on the schematic.
+- **MOSFET (used `IRFZ44N`):** Needs low gate charge so it turns on and off fast, low enough R<sub>DS(on)</sub>, enough V<sub>DS</sub> margin for switching spikes, and a pulsed current rating that covers the target peak current (continuous current rating matters much less for microsecond pulses). Any low-gate-charge N-channel MOSFET that fits those specs works; I used an `IRFZ44N` (~63 nC gate charge, 55 V) with a 6 Ω gate resistor.
+- **Overcurrent comparator (used `LM393N`):** Needs to be ground-sensing on a single supply (must read down to 0 V on the shunt), fast enough for microsecond faults, and have an open-collector output (or another 3.3 V-safe way to interface with the driver). I used an `LM393N` powered from 12 V so the inputs have plenty of headroom for the ~2.2 V reference, while the open-collector output is pulled up to 3.3 V through a 1 kΩ resistor into `IR2110S` Pin 13 (`SD`), keeping 12 V away from the 3.3 V logic side.
+- **Cycle-by-cycle latching:** When current crosses ~20 A across the `0.11 Ω` shunt, `SD` goes to 3.3 V and the `IR2110S` latches the gate OFF internally in under ~0.5 µs. Even after current drops back to 0 A and `SD` goes low again, the MOSFET stays off for the rest of the MCU pulse until the next rising edge on `LIN`. That avoids relying on software to catch a fault in time on unknown inductors.
+
+**Testing:** Simulated in LTspice 26.2.1 on a resistive dummy load (`3 Ω` for normal switching, `0.5 Ω` to trigger the ~20 A shutdown and latch), then tested on a breadboard below.
+
+### Breadboard Test (Rev 3)
+
+Before moving to high currents and the capacitor bank, I wanted to check the `IR2110S` gate driver and `LM393N` overcurrent cutoff at low current rather than pushing 20 A through a breadboard. I used a 12 V LED load with a temporary `2.5 Ω` shunt to get a larger shunt voltage at low current (the LED pulls around 0.36 A, giving ~0.7 V across the shunt). In the first test, a 10 kΩ / 1 kΩ divider set the threshold around ~1.09 V (above the shunt voltage). In the second test, a 10 kΩ / 510 Ω divider lowered the threshold to ~0.58 V to trip the protection. In both tests, the STM32 sent a **`1 ms`** pulse into `LIN`.
+
+<h6>Quick note: Since this test was on a breadboard, you can see a brief 50 to 100 ns current spike on the scope from stray inductance (a PCB should have much less). I added a 180 pF cap from the comparator's IN+ pin to GND to prevent false tripping, though I didn't test it without the cap.</h6>
+
+- **Yellow (`CH1`):** Shunt / MOSFET Source voltage (`500 mV/div`)
+- **Blue (`CH3`):** MOSFET Gate voltage (`5 V/div`)
+
+<h6>Oscilloscope: Siglent SDS1104X-E</h6>
+
+#### 1. Threshold Above Load Current (10 kΩ / 1 kΩ Divider, V<sub>ref</sub> ≈ 1.09 V)
+
+With V<sub>ref</sub> above the shunt voltage, the full `1 ms` pulse passes through with ~11 V gate drive. In the zoomed-in turn-on capture, the narrow breadboard switching spike briefly hits ~1.7 V, and the `LM393N` ignores it without false-tripping.
+
+![Full 1 ms pulse pass](./Scope/SDS00001.png)
+![Zoomed-in turn-on edge without false trip](./Scope/SDS00002.png)
+
+#### 2. Threshold Below Load Current (10 kΩ / 510 Ω Divider, V<sub>ref</sub> ≈ 0.58 V)
+
+Dropping the bottom divider resistor to `510 Ω` puts V<sub>ref</sub> at ~0.58 V, below the shunt plateau. The `LM393N` triggers `IR2110S` Pin 13 (`SD`) and shuts the gate off in about **`350 to 400 ns`**. Even though the MCU keeps `LIN` HIGH for the rest of the `1 ms` pulse, the gate stays latched OFF until the next rising edge.
+
+![Overcurrent cutoff and latch](./Scope/SDS00003.png)
+![Zoomed-in 350 ns hardware cutoff](./Scope/SDS00004.png)
 
 ---
 
 ## 5. Planned Next-Stage Hardware Decisions
 
-These design choices are already mapped out for the next phase once the driver board is verified on the bench:
+Current plan for the capacitor bank and ADC stage:
 
-* **Capacitor bank:** `4 x 1 mF` (4 mF total) electrolytics in parallel. Keeps voltage droop around ~1% on a 50 µs pulse and ~4% on a 200 µs pulse at 20 A peak.
-* **Direct shunt ADC sensing (no op-amp buffer):** At `0.11 Ω`, 20 A gives 2.2 V (30 A full scale at 3.3 V, ~7.3 mA per 12-bit ADC step). Since the shunt is already very low impedance, no buffer op-amp is needed (and common single-supply op-amps like the `LM358` are far too slow for microsecond ramps).
-* **ADC input clamping (`1N4148` split clamp instead of a Zener):** Low-voltage 3.3 V Zeners have a soft knee and leak current well before 3.3 V, which would bend readings right around the 18 to 25 A region. Instead, the shunt feeds the ADC through a split clamp (`47 Ω` -> dual `1N4148` diodes to 3.3 V and GND -> `47 Ω` -> `220 pF` ceramic cap to GND). This keeps fault current into the MCU pin safely under 5 mA while adding only ~21 ns of RC delay and giving the ADC a stiff local charge reservoir.
-* **Live `V<sub>cap</sub>` sensing:** Because the `STM32F401` only has one ADC, it stays dedicated to the shunt at full sampling speed during the ramp. `V<sub>cap</sub>` will be sampled right before the pulse and right before MOSFET turn-off (while still under load, capturing both capacitive droop and bank ESR sag) through a `3.9 kΩ` / `1 kΩ` divider with a `1 nF` cap (~800 ns time constant).
+- **Capacitor bank:** `4 x 1 mF` (4 mF total) electrolytics in parallel. Keeps voltage droop around ~1% on a 50 µs pulse and ~4% on a 200 µs pulse at 20 A peak.
+- **Direct shunt ADC sensing (no op-amp buffer):** At `0.11 Ω`, 20 A gives 2.2 V (30 A full scale at 3.3 V, ~7.3 mA per 12-bit ADC step). Since the shunt is already very low impedance, no buffer op-amp is needed (and common single-supply op-amps like the `LM358` are too slow for microsecond ramps anyway).
+- **ADC input clamping ( any fast schottky diode (used : `1N4148`) split clamp instead of a Zener):** Low-voltage 3.3 V Zeners have a soft knee and leak current well before 3.3 V, which would bend readings in the 18 to 25 A region. Instead, the shunt feeds the ADC through a split clamp (`47 Ω` -> dual `1N4148` diodes to 3.3 V and GND -> `47 Ω` -> `220 pF` ceramic cap to GND). This keeps fault current into the MCU pin under 5 mA while adding ~21 ns of RC delay and giving the ADC a local charge reservoir.
+- **Live V<sub>cap</sub> sensing:** Because the `STM32F401` only has one ADC, it stays dedicated to the shunt at full sampling speed during the ramp. V<sub>cap</sub> will be sampled right before the pulse and right before MOSFET turn-off (while still under load, capturing both capacitive droop and bank ESR sag) through a `3.9 kΩ` / `1 kΩ` divider with a `1 nF` cap (~800 ns time constant).
