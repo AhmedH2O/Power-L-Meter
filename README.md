@@ -37,7 +37,7 @@ Contributions, circuit suggestions, and design critiques are always welcome. Hea
 ## Current Progress
 
 - [x] MOSFET pulse driver and hardware overcurrent protection (LTspice simulation verified)
-- [ ] Bench hardware build and oscilloscope verification on a dummy load
+- [x] Bench hardware build and oscilloscope verification on a dummy load
 - [ ] Capacitor bank stage and first real inductor saturation sweeps
 - [ ] 4-wire DCR measurement stage
 - [ ] ADC capture and L / I<sub>sat</sub> calculation firmware
