@@ -89,11 +89,23 @@ Dropping the bottom divider resistor to `510 Ω` puts V<sub>ref</sub> at ~0.58 V
 
 ---
 
-## 5. Planned Next-Stage Hardware Decisions
+## 5. Capacitor Bank Controller & ADC Sensing Stage (Current)
 
-Current plan for the capacitor bank and ADC stage:
+![Capacitor Bank Charge/Discharge Controller and ADC Sensing](./Schematics/Cap-bank.png)
 
-- **Capacitor bank:** `4 x 1 mF` (4 mF total) electrolytics in parallel. Keeps voltage droop around ~1% on a 50 µs pulse and ~4% on a 200 µs pulse at 20 A peak.
+- **LTspice file:** [Cap_control.asc](./Simulations/Cap_control.asc)
+
+**Goal:** Charge the `4 mF` capacitor bank to a controlled voltage, isolate it from the 12 V supply right before firing a pulse, discharge it safely when stepping down to lower test voltages (for small inductors), and clamp/filter the shunt and bank voltages for the STM32 ADC.
+
+**Component requirements & choices:**
+
+As with the driver stage, the parts used here are just what I had on hand; any alternatives that meet the same basic requirements work fine:
+
+- **Capacitor bank (`4 x 1 mF` electrolytics in parallel):** Keeps voltage droop around ~1% on a 50 µs pulse and ~4% on a 200 µs pulse at 20 A peak.
+- **Charge & discharge transistors (used `2N2222A` and `2N2907`):** Only need general-purpose NPN/PNP BJTs rated for a few hundred milliamps (500 mA+ leaves plenty of headroom for ~110 mA peak charge/discharge current) with low saturation drop. `Q3` level-shifts the 3.3 V `Mcu_charge` signal to drive the high-side PNP `Q2`, while `Q1` handles active-high discharge. `47 kΩ` pull-downs (`R12`, `R13`) keep both inputs off while STM32 pins float during boot/reset, and `R3` (`4.7 kΩ`) holds `Q2` off when idle.
+- **Charge/discharge resistors (`100 Ω` in schematic, `3 x 330 Ω` 1/4 W in parallel on hardware):** Targets a ~1.5 to 2 s full 0 to 12 V charge/discharge (`5*tau ≈ 2.0 to 2.2 s`) without needing bulky high-wattage resistors. Total stored energy at 12 V is only ~0.29 J (~0.1 J per resistor across three parallel 1/4 W parts), and even if both charge and discharge accidentally turn on at the same time, each `330 Ω` resistor only dissipates ~0.11 W.
 - **Direct shunt ADC sensing (no op-amp buffer):** At `0.11 Ω`, 20 A gives 2.2 V (30 A full scale at 3.3 V, ~7.3 mA per 12-bit ADC step). Since the shunt is already very low impedance, no buffer op-amp is needed (and common single-supply op-amps like the `LM358` are too slow for microsecond ramps anyway).
-- **ADC input clamping ( any fast schottky diode (used : `1N4148`) split clamp instead of a Zener):** Low-voltage 3.3 V Zeners have a soft knee and leak current well before 3.3 V, which would bend readings in the 18 to 25 A region. Instead, the shunt feeds the ADC through a split clamp (`47 Ω` -> dual `1N4148` diodes to 3.3 V and GND -> `47 Ω` -> `220 pF` ceramic cap to GND). This keeps fault current into the MCU pin under 5 mA while adding ~21 ns of RC delay and giving the ADC a local charge reservoir.
-- **Live V<sub>cap</sub> sensing:** Because the `STM32F401` only has one ADC, it stays dedicated to the shunt at full sampling speed during the ramp. V<sub>cap</sub> will be sampled right before the pulse and right before MOSFET turn-off (while still under load, capturing both capacitive droop and bank ESR sag) through a `3.9 kΩ` / `1 kΩ` divider with a `1 nF` cap (~800 ns time constant).
+- **ADC input clamping (`1N4148` split clamp instead of a Zener):** Low-voltage 3.3 V Zeners have a soft knee and leak current well before 3.3 V, which bends readings in the 18 to 25 A region. Instead, the shunt feeds the ADC through a split clamp (`47 Ω` -> dual `1N4148` diodes to 3.3 V and GND -> `47 Ω` -> `180 pF` ceramic cap to GND). Because `1N4148` is a fast small-signal silicon diode (not a Schottky), two resistors are needed: `R11` limits surge current through the external diodes, while `R10` caps any remaining current entering the STM32's internal ESD diodes to a few milliamps. (A low-capacitance signal Schottky like a `BAT54S` can work with a single resistor, though large power Schottkys like `1N5819` add too much junction capacitance here.) Total RC delay is ~17 ns, and `C3` gives the ADC a local charge reservoir.
+- **Live V<sub>cap</sub> sensing:** Because the `STM32F401` only has one ADC, it stays dedicated to the shunt at full sampling speed during the ramp. V<sub>cap</sub> is sampled right before the pulse and right before MOSFET turn-off (while still under load, capturing both capacitive droop and bank ESR sag) through a `4.7 kΩ` / `1.5 kΩ` divider with a `1 nF` cap (~2.90 V at 12 V, 3.3 V full scale at ~13.6 V, ~1.14 µs time constant).
+
+**Status:** Currently being tested on the bench. Next step after this is the 4-wire DCR stage before connecting all blocks together and writing the firmware.
