@@ -122,20 +122,33 @@ Before moving to a soldered board and the `STM32F401` microcontroller, I connect
 - **MATLAB decoder & plotting script:** [tester_cap.m](./Matlab/tester_cap.m)
 - **Working Flash dumps (address `0x08004000`, size `0x3C00`):** [capture_run1.bin](./Matlab/capture_run1.bin) | [capture_run2.bin](./Matlab/capture_run2.bin)
 
+**How to read the pulse graphs (Figures 2–5):**
+- **What `P1` through `P5` mean:** Each stage fires **5 repeated pulses** (`P1` = Pulse 1, `P2` = Pulse 2, up to `P5` = Pulse 5) to verify that the capacitor bank controller and ADC capture are consistent from shot to shot.
+- **How to read the legend (for example, `P2 @ 37185ms (12.01V -> 11.82V)`):**
+  - `P2` is the pulse number in that stage.
+  - `@ 37185ms` is the timestamp since microcontroller boot when that pulse fired.
+  - `(12.01V -> 11.82V)` is the capacitor bank voltage measured right **before** the pulse started and right **after** the MOSFET turned off, showing how much the capacitor bank drooped during the shot.
+- **Vertical dashed lines:** `t = 0` (black dashed line, `Turn-ON`) is the exact moment the MOSFET turns on; negative time to the left of `0` is a short pre-trigger baseline captured while the MOSFET is still off. The red dashed line (`Turn-OFF`) is when the MOSFET turns off.
+- **Why the idle line isn't at `0 A`:** Because this test was wired across two breadboards with long jumper wires, ground-return resistance added a small DC offset (~60 to 150 mV) to the shunt reading. That shifts the whole graph upward (so "zero current" sits around `0.3 to 0.7 A` depending on the run). The **actual load current** is the height of the step *above* that flat idle baseline (~0.36 to 0.40 A for the 12 V LED load).
+
 **Results across all 4 stages:**
 
-- **Figure 1 — Open-loop auto-tune step response:** Clean exponential charge and discharge curves measuring τ<sub>chg</sub> ≈ 460 ms and τ<sub>dis</sub> ≈ 460 to 500 ms, closely matching the theoretical 110 Ω × 4 mF = 440 ms.
+- **Figure 1 — Open-loop auto-tune step response:** On first boot, the microcontroller turns the charger fully on for 2.4 s (blue curve) and then the discharger fully on for 2.4 s (orange curve) to measure the capacitor bank's real behavior. Both curves follow clean RC exponentials with measured time constants of τ<sub>chg</sub> ≈ 460 ms and τ<sub>dis</sub> ≈ 460 to 500 ms—closely matching the theoretical 110 Ω × 4 mF = 440 ms. (The discharge curve settles near ~0.5 to 0.8 V instead of 0 V because of the breadboard ground offset.)
   ![PID Auto-Tune Step Response](./Matlab/fig1.png)
-- **Figure 2 — Stage 1 (`1 µs` pulse at `10 V`, sampling step `dt = 1.17 µs`):** The PI controller held all 5 shots within `9.93 to 10.09 V`. At `1 µs`, the microcontroller's ADC (`STM32F103`, `1.17 µs/sample` max) catches the brief negative ground-bounce dip caused by long breadboard jumpers at turn-on.
+
+- **Figure 2 — Stage 1 (`1 µs` pulse at `10 V`, sampling step `dt = 1.17 µs`):** Tests the PI controller holding 10 V (all 5 pulses held between `9.93 V` and `10.09 V`) and checks the shortest possible pulse. Because the `STM32F103` ADC can only take one sample every `1.17 µs`, a `1 µs` pulse only catches a single point inside the pulse window—and right at turn-on, the fast switching edge across long breadboard wires kicks the ground node negative for ~1 µs, which is why you see a sharp downward dip instead of a flat top.
   ![Stage 1 - 1 us pulse](./Matlab/fig2.png)
-- **Figure 3 — Stage 2 (`10 µs` pulse at `~12 V`, sampling step `dt = 1.17 µs`):** Clean rectangular current pulse turning on right at `t = 0` and snapping off at `10 µs`, stepping ~0.40 A above the idle baseline across all 5 pulses (`11.94 to 12.03 V`).
+
+- **Figure 3 — Stage 2 (`10 µs` pulse at `~12 V`, sampling step `dt = 1.17 µs`):** With a `10 µs` pulse, the ADC gets ~8 samples inside the pulse. Right at `t = 0` you can still see the brief 1 µs turn-on dip on the first sample, followed immediately by a clean, flat rectangular current pulse (~0.40 A above the idle baseline) that snaps right back down at `10 µs` (`Turn-OFF`) across all 5 pulses (`11.94 V` to `12.03 V`).
   ![Stage 2 - 10 us pulse](./Matlab/fig3.png)
-- **Figure 4 — Stage 3 (`1000 µs` pulse at `7 V`, sampling step `dt = 3.42 µs`):** The PI controller held `~7.0 V` cleanly; flat current and zero capacitor droop as expected since a 12 V white LED module does not conduct below ~8.5 to 9 V.
+
+- **Figure 4 — Stage 3 (`1000 µs` pulse at `7 V`, sampling step `dt = 3.42 µs`):** Tests stepping the capacitor bank *down* to a lower voltage (all 5 pulses held right around `7.0 V`). The current stays completely flat and the capacitor bank shows zero voltage droop (`6.96 V -> 6.97 V`)—which is the expected result, because a 12 V white LED module (3 LEDs in series) does not turn on below ~8.5 to 9 V.
   ![Stage 3 - 1 ms pulse at 7V](./Matlab/fig4.png)
-- **Figure 5 — Stage 4 (`2000 µs` pulse at `~12 V`, sampling step `dt = 4.50 µs`):** Full 2 ms conduction plateau with ~0.12 to 0.26 V capacitor droop matching ΔV = (I × Δt) / C ≈ (0.36 A × 2 ms) / 4 mF = 0.18 V.
+
+- **Figure 5 — Stage 4 (`2000 µs` pulse at `~12 V`, sampling step `dt = 4.50 µs`):** Full `2 ms` conduction pulse at 12 V. The current jumps cleanly by ~0.35 to 0.40 A at `t = 0`, stays on for the entire `2000 µs` window (visibly flashing the LED), and drops right back to baseline at `Turn-OFF`. You can also see real energy leaving the capacitor bank in the legend: Pulses 2–5 drooped by `0.12 to 0.26 V`, matching the theoretical capacitor droop ΔV = (I × Δt) / C ≈ (0.36 A × 2 ms) / 4 mF = 0.18 V.
   ![Stage 4 - 2 ms pulse at 12V](./Matlab/fig5.png)
 
-<h6>Breadboard note: Long jumpers between the two breadboards introduced a ground-return voltage offset (~60 to 150 mV, visible as the elevated idle current floor and ~0.5 V discharge asymptote) plus the brief negative turn-on spike. Both are classic breadboard grounding artifacts and will be resolved when moving to a soldered star-ground circuit.</h6>
+<h6>Breadboard note: Both the elevated idle current floor (~0.3 to 0.7 A) and the brief 1 µs negative turn-on dip are classic breadboard grounding artifacts caused by long jumper wires between the two breadboards. Both will disappear once the circuit is soldered with a short, single-point star ground.</h6>
 
 ---
 
