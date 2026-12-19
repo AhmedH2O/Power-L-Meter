@@ -164,7 +164,7 @@ Instead of adding a separate current-source circuit, the DCR pre-test reuses the
 
 ## 7. Full v1 Hardware, KiCad PCB & PC-First Architecture (Current)
 
-![Full Power-L-Meter Schematic](./Schematics/Power-L-Meter_page-0001.jpg)
+![Full Power-L-Meter Schematic](./Schematics/Final_schematic.jpg)
 ![Power-L-Meter 3D PCB Render](./Schematics/3d.png)
 
 - **KiCad schematic & PCB files:** [Manufacturing-Files/Kicad](../Manufacturing-Files/Kicad)
