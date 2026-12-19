@@ -152,11 +152,43 @@ Before moving to a soldered board and the `STM32F401` microcontroller, I connect
 
 ---
 
-## 6. Planned 4-Wire Kelvin DCR Stage & soldered circuit
+## 6. 4-Wire Kelvin DCR Stage (Finalized in Schematic)
 
-Smartly reusing the charging circuit transistors for the DCR :
+Instead of adding a separate current-source circuit, the DCR pre-test reuses the capacitor bank charger and main MOSFET:
 
-- **Reusing the charger and main MOSFET for DC injection:** With the capacitor bank (`C1`) discharged near 0 V, holding the main power MOSFET (`M1`, `IRFZ44N`) statically ON using the gate driver's low-side channel (`IR2110S`) and turning on the charging transistor and resistors (`Q2` + `R2`, `110 Ω`) injects ~107 mA DC through the inductor. Because the capacitor bank (`C1`) sits in parallel with the low-resistance path through the inductor, MOSFET, and shunt resistor (`DUT + M1 + R9`, ~0.15 to 1.15 Ω), the bank settles to just tens of millivolts within ~20 to 30 ms and acts as a noise filter instead of interfering with DC readings.
-- **Single dual op-amp (`LM358`) as two non-inverting amplifiers:** Holding the main MOSFET (`M1`) ON lifts the lower Kelvin sense lead (`Sense-`) to ~14 mV above ground across the MOSFET and shunt resistor (`M1 + R9`), keeping both op-amp channels safely above the `LM358`'s `0 V` rail clipping and input-offset dead zone. Each op-amp amplifies its own Kelvin sense lead (gain ≈ 23, with `10 kΩ` input protection resistors and fast silicon diode output clamps using `1N4148` so it survives the 12 V pulse tests) and the microcontroller subtracts the two ADC readings (`ADC_A - ADC_B`) in firmware—eliminating precision resistor-matching requirements.
-- **Noise & offset cancellation in firmware:** Low-pass filtering each op-amp to ~100 Hz keeps thermal noise well below a single ADC step (1 LSB), averaging alternating readings from both channels (`A` and `B`) across one full `20 ms` (`50 Hz`) mains cycle cancels hum, and a one-time shorted-clip zero calibration removes DC offset and gain mismatch. Exact test current is calculated from the supply voltage minus the charging transistor drop and top-of-inductor voltage, divided by the charging resistor: (V<sub>rail</sub> - V<sub>CE(sat)</sub> - V<sub>Sense+</sub>) / R<sub>2</sub>.
-- **Next milestone:** Bench-test the dual op-amp (`LM358`) DCR stage, then solder all stages onto perfboard with a single-point star ground and migrate firmware to the `STM32F401` microcontroller (native USB-C streaming + `2.4 MSPS` ADC).
+- **Reusing the charger and main MOSFET for DC injection:** With the capacitor bank discharged near 0 V, holding the main power MOSFET (`Q1`, `IRFZ44N`) statically ON through the gate driver and turning on the charging transistor (`Q3`, `2N2907A`) with the `55 Ω` charging bank (`6 x 330 Ω` in parallel) injects ~215 mA DC through the inductor. Because the `4 mF` capacitor bank sits in parallel with the low-resistance path through the inductor, MOSFET, and shunt resistor, the bank settles to tens of millivolts within tens of milliseconds and acts as a low-pass noise filter instead of interfering with DC readings.
+- **Single dual op-amp (`LM358`) as two non-inverting amplifiers:** Holding the main MOSFET ON lifts the lower Kelvin sense lead (`DUT-`) ~25–30 mV above ground across the MOSFET and `0.111 Ω` shunt, keeping both op-amp channels safely above the `LM358`'s `0 V` rail clipping and input-offset dead zone. Each channel amplifies its own Kelvin sense lead with a gain of **21x** (`10 kΩ / 500 Ω`), protected by `4.7 kΩ` series input resistors and `4.7 kΩ` + `100 nF` (~340 Hz) + `1N4148` output clamps so the stage survives full 12 V pulse tests. Subtracting the two channels (`Sense+ - Sense-`) in software eliminates precision resistor-matching requirements.
+- **Noise & offset cancellation in firmware:** Averaging alternating readings from both channels across one full `20 ms` (`50 Hz`) mains cycle cancels line hum, and a one-time shorted-clip zero calibration removes DC offset and gain mismatch. Exact test current is calculated from the supply rail minus the charging transistor drop and top-of-inductor voltage, divided by the charging resistor bank: (V<sub>rail</sub> - V<sub>CE(sat)</sub> - V<sub>DUT+</sub>) / R<sub>chg</sub>.
+
+---
+
+## 7. Full v1 Hardware, KiCad PCB & PC-First Architecture (Current)
+
+![Full Power-L-Meter Schematic](./Schematics/Power-L-Meter_page-0001.jpg)
+![Power-L-Meter 3D PCB Render](./Schematics/3d.png)
+
+- **KiCad schematic & PCB files:** [Manufacturing-Files/Kicad](../Manufacturing-Files/Kicad)
+
+### Why There Is No Onboard Screen (USB-to-PC Pipeline)
+
+While troubleshooting the earlier breadboard captures, having the raw ADC samples directly on a PC turned out to be far more valuable than showing two or three numbers on a small OLED. Since the `STM32F401RCT6` / `STM32F411` Black Pill already includes native USB, v1 drops the display completely:
+
+- The STM32 handles real-time control and fast capture (DCR pre-test, capacitor bank voltage control, hardware one-pulse trigger, and DMA shunt sampling) and streams the raw data over USB.
+- The PC handles the heavy math and visualization—applying cleaner software filtering, extracting inductance (L), DCR, and saturation current (I<sub>sat</sub>), and plotting the full current ramps and saturation curves so you can actually inspect what the core is doing.
+
+### Final Schematic Updates (v1 Hardware)
+
+Compared to the earlier standalone breadboard tests, a few values and details were tightened up for the combined board:
+
+- **Faster charge / stronger DCR current:** The charging array was bumped to `6 x 330 Ω` in parallel (`55 Ω`) for faster bank recovery between shots and a cleaner DCR voltage signal, while the discharger stays at `3 x 330 Ω` (`110 Ω`).
+- **Power loop & shunt:** `9 x 1 Ω` 1/4 W resistors in parallel (`~0.111 Ω`) for the 20 A shunt, an `FR207` freewheeling diode (`60 A` surge-rated, plenty for single-shot decay pulses), and a `4.7 kΩ / 1 kΩ` (`1 nF`) `Vcap` divider giving extra voltage headroom at the ADC.
+- **MCU pin grouping (`STM32F401RCT6`):** Analog inputs are grouped together on one side (`PA1` = `ADC_shunt`, `PA2` = `ADC_vcap`, `PA3` = `Sense+`, `PA4` = `Sense-`) and control/fault signals on the other (`PB6` = `SD`, `PB7` = `Mcu_discharge`, `PB8` = `Mcu_charge`, `PB10` = `LIN`), so you only need short partial female headers instead of populating all 40 pins.
+
+### Honest Notes on Component Selection & the PCB
+
+- **Not an optimal BOM:** By no means is this the best or most optimized component selection—it is simply built from parts I already had lying around on my bench. In particular, using an **`IR2110S` half-bridge gate driver** for a single low-side MOSFET is total overkill. Because I already had it soldered onto a small breakout board with its own decoupling capacitors, the PCB just exposes wire solder pads (`V12`, `GND1`, `COM1`, `LO1`, `LIN1`, `SD1`, `IR3.3`) so it wires in externally. If you build this from scratch, any simple low-side MOSFET gate driver IC works just as well.
+- **Built for home soldering, not PCBA:** The 2-layer KiCad board is an all-through-hole layout designed for easy DIY soldering (not automated pick-and-place assembly), with wide copper paths for the 20 A pulse loop and separated high-current and logic ground areas.
+
+### Next Milestone
+
+Hardware design is wrapped up—currently soldering the prototype so I can finish the `STM32F401` firmware (native USB streaming + fast ADC capture + DCR/pulse sequencing) and build the PC-side data processing and plotting tool.
