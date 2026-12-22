@@ -161,8 +161,8 @@ Before moving to a soldered board and the `STM32F401` microcontroller, I connect
 Instead of adding a separate current-source circuit, the DCR pre-test reuses the capacitor bank charger and main MOSFET:
 
 - **Reusing the charger and main MOSFET for DC injection:** With the capacitor bank discharged near 0 V, holding the main power MOSFET (`Q1`, `IRFZ44N`) statically ON through the gate driver and turning on the charging transistor (`Q3`, `2N2907A`) with the `55 Ω` charging bank (`6 x 330 Ω` in parallel) injects ~215 mA DC through the inductor. Because the `4 mF` capacitor bank sits in parallel with the low-resistance path through the inductor, MOSFET, and shunt resistor, the bank settles to tens of millivolts within tens of milliseconds and acts as a low-pass noise filter instead of interfering with DC readings.
-- **Single dual op-amp (`LM358`) as two non-inverting amplifiers:** Holding the main MOSFET ON lifts the lower Kelvin sense lead (`DUT-`) ~25–30 mV above ground across the MOSFET and `0.111 Ω` shunt, keeping both op-amp channels safely above the `LM358`'s `0 V` rail clipping and input-offset dead zone. Each channel amplifies its own Kelvin sense lead with a gain of **21x** (`10 kΩ / 500 Ω`), protected by `5.1 kΩ` series input resistors and `5.1 kΩ` + `100 nF` (~312 Hz) + `1N4148` output clamps so the stage survives full 12 V pulse tests. Subtracting the two channels (`Sense+ - Sense-`) in software eliminates precision resistor-matching requirements.
-- **Noise & offset cancellation in firmware:** Averaging alternating readings from both channels across five `20 ms` (`50 Hz`) mains cycles cancels line hum, and a one-time 2-point + shorted-clip zero calibration removes DC offset and gain mismatch. Exact test current is calculated from the supply rail minus the charging transistor drop and top-of-inductor voltage, divided by the charging resistor bank: (V<sub>rail</sub> - V<sub>CE(sat)</sub> - V<sub>DUT+</sub>) / R<sub>chg</sub>.
+- **Single dual op-amp (`LM358`) as two non-inverting amplifiers:** Holding the main MOSFET ON lifts the lower Kelvin sense lead (`DUT-`) ~25–30 mV above ground across the MOSFET and `0.111 Ω` shunt, keeping both op-amp channels safely above the `LM358`'s `0 V` rail clipping and input-offset dead zone. Each channel amplifies its own Kelvin sense lead with a gain of **21x** (`10 kΩ / 500 Ω`), protected by `4.7 kΩ` series input resistors and `4.7 kΩ` + `100 nF` (~340 Hz) + `1N4148` output clamps so the stage survives full 12 V pulse tests. Subtracting the two channels (`Sense+ - Sense-`) in software eliminates precision resistor-matching requirements.
+- **Noise & offset cancellation in firmware:** Averaging alternating readings from both channels across one full `20 ms` (`50 Hz`) mains cycle cancels line hum, and a one-time shorted-clip zero calibration removes DC offset and gain mismatch. Exact test current is calculated from the supply rail minus the charging transistor drop and top-of-inductor voltage, divided by the charging resistor bank: (V<sub>rail</sub> - V<sub>CE(sat)</sub> - V<sub>DUT+</sub>) / R<sub>chg</sub>.
 
 ---
 
@@ -181,13 +181,13 @@ While troubleshooting the earlier breadboard captures, having the raw ADC sample
 - The STM32 handles real-time control and fast capture (DCR pre-test, capacitor bank voltage control, hardware one-pulse trigger, and DMA shunt sampling) and streams the raw data over USB.
 - The PC handles the heavy math and visualization—applying cleaner software filtering, extracting inductance (L), DCR, and saturation current (I<sub>sat</sub>), and plotting the full current ramps and saturation curves so you can actually inspect what the core is doing.
 
-### Final Schematic & PCB Updates (v1 Hardware)
+### Final Schematic Updates (v1 Hardware)
 
-Compared to the earlier standalone breadboard tests, a few values and pin assignments were finalized on the combined schematic and PCB:
+Compared to the earlier standalone breadboard tests, a few values and details were tightened up for the combined board:
 
 - **Faster charge / stronger DCR current:** The charging array was bumped to `6 x 330 Ω` in parallel (`55 Ω`) for faster bank recovery between shots and a cleaner DCR voltage signal, while the discharger stays at `3 x 330 Ω` (`110 Ω`).
 - **Power loop & shunt:** `9 x 1 Ω` 1/4 W resistors in parallel (`~0.111 Ω`) for the 20 A shunt, an `FR207` freewheeling diode (`60 A` surge-rated, plenty for single-shot decay pulses), and a `5.1 kΩ / 1 kΩ` (`1 nF`) `Vcap` divider giving extra voltage headroom at the ADC.
-- **Finalized MCU pin grouping (`STM32F401RCT6`):** Analog inputs are grouped together on one side (`PA1` = `Sense+`, `PA2` = `Sense-`, `PA3` = `ADC_vcap`, `PA4` = `ADC_shunt`) and control/fault signals on the other (`PB7` = `Mcu_charge`, `PB8` = `Mcu_discharge`, `PB9` = `SD`, `PB10` = `LIN` on `TIM2_CH3`), with `PA0` (`USER_KEY` with internal pull-up) and `PC13` (status LED), so you only need short partial female headers instead of populating all 40 pins.
+- **MCU pin grouping (`STM32F401RCT6`):** Analog inputs are grouped together on one side (`PA1` = `Sense+`, `PA2` = `Sense-`, `PA3` = `ADC_vcap`, `PA4` = `ADC_shunt`) and control/fault signals on the other (`PB7` = `Mcu_charge`, `PB8` = `Mcu_discharge`, `PB9` = `SD`, `PB10` = `LIN`), with `PA0` (`USER_KEY` with internal pull-up) and `PC13` (status LED), so you only need short partial female headers instead of populating all 40 pins.
 
 ### Honest Notes on Component Selection & the PCB
 
@@ -213,11 +213,11 @@ Moving from the breadboard to a soldered perfboard prototype with short, heavy c
 Key software features built and verified on salvaged SMPS inductors:
 
 - **42 MHz ADC Overclock (`2.80 MSPS`):** `ADC1` runs at `PCLK2 / 2 = 42 MHz` (`357 ns`/sample, `2048` samples/shot) and can be toggled back to stock `21 MHz` (`1.40 MSPS`) via USB. Back-to-back runs on the same `138 µH` coil matched within **`0.16%`** (`138.00 µH` vs `137.78 µH`).
-- **2-Way USB Control & On-Chip Flash Calibration:** A single-multimeter calibration wizard saves real `Vref`, `Vcap` divider, `Rchg`, `Rshunt`, independent `LM358` gains/offsets, `CAL_ZERO`, and pulsed loop ESR (`CAL_LOOP`) to STM32 Flash Sector 5, removing 5%–10% resistor tolerances.
-- **Warm-Up Pulses, 5× Ensemble Averaging & DSP:** Configurable discarded pre-tests clean oxidized contacts and park the core at `+B_r` before averaging 5 shots through a 5-point median filter and 2nd-order Savitzky-Golay analytical `dI/dt` with live `Vcap` droop and loop-ESR compensation.
+- **2-Way USB Control & On-Chip Flash Calibration:** A single-multimeter calibration wizard saves real V<sub>ref</sub>, V<sub>cap</sub> divider, R<sub>chg</sub>, R<sub>shunt</sub>, independent `LM358` gains/offsets, `CAL_ZERO`, and pulsed loop ESR (`CAL_LOOP`) to STM32 Flash Sector 5, removing 5%–10% resistor tolerances.
+- **Warm-Up Pulses, 5× Ensemble Averaging & DSP:** Configurable discarded pre-tests clean oxidized contacts and park the core at +B<sub>r</sub> before averaging 5 shots through a 5-point median filter and 2nd-order Savitzky-Golay analytical dI/dt with live V<sub>cap</sub> droop and loop-ESR compensation.
 - **Auto-Polarity DCR & Fault Guards:** Reversed `Sense+`/`Sense-` clips are auto-corrected without ruining readings; high-DCR coils (`> ~0.64 Ω`), unplugged Sense leads, open DUT clips, and missing 12 V power are detected and reported cleanly instead of printing `0 mΩ` or fake numbers.
 - **Per-Test Report Folder, LTspice & Simulink LUT Exports:** Every test creates its own timestamped folder containing `raw_capture.csv`, a printable **`report.html`** datasheet, 5 full-size PNG plots, a **25-point CSV lookup table (`lut_25pt.csv`)** ready for **MATLAB/Simulink** nonlinear inductor blocks, and a copy-paste **LTspice `flux=table(x, ...)`** model (`ltspice_model.txt`).
-- **Built-in Nonlinear SMPS Calculator:** Evaluates Buck, Boost, and Buck-Boost designs directly against the inductor's real measured `L_diff(I)` curve and hot DCR.
+- **Built-in Nonlinear SMPS Calculator:** Evaluates Buck, Boost, and Buck-Boost designs directly against the inductor's real measured L<sub>diff</sub>(I) curve and hot DCR.
 
 ### Oscilloscope Verification (Shunt Voltage vs. Tester Capture)
 
@@ -234,7 +234,7 @@ To verify the `42 MHz` ADC capture and hardware cutoff against lab equipment, I 
 ![Differential and Secant Inductance vs DC Bias](./Results/01_L_vs_I.png)
 ![Flux Linkage Psi vs Current](./Results/02_Psi_vs_I.png)
 ![Stored Magnetic Energy vs DC Copper Loss](./Results/03_Energy_vs_Loss.png)
-![Shot Repeatability and White Noise Residuals](./Results/05_Residuals.png)
+![Shot-to-Shot Repeatability and White Noise Residuals](./Results/05_Residuals.png)
 
 ---
 
@@ -242,9 +242,9 @@ To verify the `42 MHz` ADC capture and hardware cutoff against lab equipment, I 
 
 This project is open-source and built intentionally from cheap, accessible parts—if you want to fork it, redesign the PCB, clean up the analog front-end, or build a v2, **contributions and experiments are very welcome**. Here are a few high-impact improvements to explore next:
 
-- **Thermal compensation for charging-resistor drift:** Adding a cheap **NTC thermistor** thermally coupled to the `330 Ω` charging bank (or upgrading to 1 W/2 W metal-film resistors) so the MCU compensates `R_chg(T)` during longer DCR holds.
+- **Thermal compensation for charging-resistor drift:** Adding a cheap **NTC thermistor** thermally coupled to the `330 Ω` charging bank (or upgrading to 1 W/2 W metal-film resistors) so the MCU compensates R<sub>chg</sub>(T) during longer DCR holds.
 - **Higher-voltage capacitor bank (`25–50 V`):** Stepping up the bank voltage and MOSFET headroom lets the tester saturate larger multi-millihenry inductors cleanly with shorter pulses and less relative voltage droop.
 - **Portable Li-ion battery version with boost converter & TFT screen:** Running off a single Li-ion cell with a compact boost converter to charge the pulse bank plus a small SPI TFT display makes it a completely self-contained bench/field tool with no external 12 V supply.
 - **Wi-Fi streaming & browser web UI:** Moving to (or pairing with) a Wi-Fi MCU (`ESP32` / `ESP32-S3`) so the battery-powered tester streams data straight to a local web page—making it work seamlessly on **phones and PCs** with no cable or desktop Python setup.
-- **Dual-channel tester for DC-DC transformers & coupled inductors:** Adding a secondary-side channel to measure turns ratio, dot polarity, leakage inductance, and magnetizing saturation on flyback/coupled magnetics.
+- **Dual-channel tester for DC-DC transformers & coupled inductors:** Adding a secondary-side channel to measure turns ratio (N<sub>p</sub>:N<sub>s</sub>), dot polarity, leakage inductance (L<sub>lk</sub>), and magnetizing saturation on flyback/coupled magnetics.
 - **Higher-accuracy front-end:** Swapping the `9 × 1 Ω` shunt + `LM358` for a low-inductance Kelvin shunt with a dedicated high-bandwidth current-sense amp (e.g., `INA240`), a zero-drift chopper op-amp for sub-milliohm DCR, or an `STM32G4`/`STM32H7` with higher-bit internal ADCs and built-in comparators.
