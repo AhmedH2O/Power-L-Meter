@@ -233,6 +233,22 @@ To verify the `42 MHz` ADC capture and hardware cutoff against lab equipment, I 
 ![Flux Linkage Psi vs Current](./Results/02_Psi_vs_I.png)
 ![Stored Magnetic Energy vs DC Copper Loss](./Results/03_Energy_vs_Loss.png)
 ![Shot-to-Shot Repeatability and White Noise Residuals](./Results/05_Residuals.png)
+### Measured Precision, Accuracy & Honest Shortcomings
+
+Every accuracy and repeatability figure below is taken directly from bench captures on the soldered v1 prototype after running the 1-multimeter Flash calibration wizard:
+
+| Metric | Measured Precision (Repeatability) | Estimated Absolute Accuracy | Basis / Notes |
+| :--- | :--- | :--- | :--- |
+| **Initial Inductance (L<sub>0</sub>)** | **0.16% – 0.34%** back-to-back (~1.3% day-to-day) | **±3% to ±5%** | `42 MHz` vs `21 MHz` agreed within `0.16%` (`138.00` vs `137.78 µH`); back-to-back `92 µH` runs agreed within `0.16%`. Absolute uncertainty is set mainly by the calibrating DMM (`~±1.6%` shunt + `~±0.8%` V<sub>cap</sub>) and loop ESR residual. |
+| **Saturation Current (I<sub>sat</sub>)** | **0.25% – 0.51%** back-to-back (~1.5% day-to-day) | **±3% to ±5%** | Hardware `LM393` cutoff repeated within **`±0.03 A`** (`0.16%` at `19.1 A`). Ramp duration matched the Siglent `SDS1104X-E` (`76.0 µs` vs `~76 µs`). |
+| **4-Wire Kelvin DCR** | **±0.27 – 0.32 mΩ** (`5×` 20 ms avg, `0.19 mΩ/LSB`) | **±2% + 1–2 mΩ** | Assumes single-point `CAL_ZERO` (pinching `Sense+` and `Sense-` on the exact same spot). Reversed Sense leads auto-correct within `< 0.5 mΩ`. |
+
+**Honest shortcomings compared to commercial lab equipment:**
+- **Not a full AC LCR / core-loss analyzer:** Measures pulsed DC-bias inductance L(I) and DCR only—no AC frequency sweeps, Q-factor, self-resonant frequency (SRF), or high-frequency AC core loss.
+- **12 V / ~19 A hardware ceiling:** Works great for typical buck/boost power inductors (`5 µH – 6 mH`), but cannot saturate 50 A+ high-current chokes or large mains-frequency reactors.
+- **Unipolar minor-loop magnetization:** Pulses magnetize the core in one direction (matching real DC-DC buck/boost operation), not a full bipolar B-H hysteresis loop.
+- **DCR ceiling & thermal drift:** Precision 4-wire Kelvin range saturates the `LM358` above `~0.64 Ω` (falling back to a rough 2-wire V<sub>cap</sub> estimate), and the `1/4 W` `330 Ω` charging resistors warm up if held manually during calibration (mitigated by the `10 s` firmware auto-off).
+- **Calibration trace:** Calibrated with a standard bench multimeter and cross-checked on a Siglent `SDS1104X-E` oscilloscope rather than a metrology-grade reference inductor standard.
 
 ---
 
