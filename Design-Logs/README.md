@@ -2,7 +2,7 @@
 
 This folder contains the hardware iterations, failed attempts, LTspice simulation files, and notes on why things were built the way they are. Simulations were run in LTspice and later verified on the bench.
 
-- **Firmware & Python Analyzer (`Scripts/`):** [Scripts/README.md](../Scripts/README.md) ([Python_application](../Scripts/Python_application) | [Stm32_firmware](../Scripts/Stm32_firmware))
+- **Firmware & Python Analyzer :** ([Python_application](../Scripts/Python_application) | [Stm32_firmware](../Scripts/Stm32_firmware))
 - **KiCad Schematic & PCB:** [Manufacturing-Files/Kicad](../Manufacturing-Files/Kicad)
 - **Egypt BOM & Alternatives:** [Manufacturing-Files/bom/bom-egypt.md](../Manufacturing-Files/bom/bom-egypt.md)
 
