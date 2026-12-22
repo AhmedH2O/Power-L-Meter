@@ -1,6 +1,7 @@
 # Power-L-Meter
 
-An open-source inductance (L), 4-wire Kelvin DC resistance (DCR), and high-current saturation (I<sub>sat</sub> up to ~20 A) analyzer built specifically for power electronics—for **~473 EGP (~$9 USD)** in off-the-shelf components, calibrated with a single basic multimeter.
+An open-source inductance (L), 4-wire Kelvin DC resistance (DCR), and high-current saturation (I<sub>sat</sub> up to ~20 A) analyzer built specifically for power electronics—for **\~473 EGP (around $9 USD)** in off-the-shelf components, calibrated with a single basic multimeter.
+
 
 > **Status:** v1 Complete & Bench Verified. The `STM32F401` hardware, `2.80 MSPS` (`42 MHz` overclocked) DMA capture pipeline, `LM393` + `IR2110S` sub-µs hardware overcurrent cutoff, 4-wire Kelvin DCR stage, and Python desktop analyzer are built, oscilloscope-verified against a Siglent `SDS1104X-E`, and ready to use.
 
@@ -29,7 +30,7 @@ Winding your own inductors isn't very hard, but actually knowing the values of w
 - **High-current saturation (I<sub>sat</sub>):** Measures full saturation curves from **0.5 A to 17.5 A**, guarded on every pulse by an analog `LM393` + `IR2110S` cycle-by-cycle hardware latch that cuts off the MOSFET in under `~400 ns` at **`~19.1 A`**.
 - **4-wire Kelvin DCR:** **~1 mΩ to 640 mΩ** precision range (`±0.27 mΩ` measured repeatability across five `20 ms` mains-cycle averages). Automatically handles reversed Sense leads, estimates `> 0.64 Ω` coils via V<sub>cap</sub>, and detects unplugged cables or missing 12 V power.
 - **Fast capture & 1-meter calibration:** `STM32F401` `ADC1` overclocked to `42 MHz` (**`2.80 MSPS`**, `357 ns`/sample, `2048` samples/shot, toggleable to stock `21 MHz`). All 5%–10% resistor tolerances and op-amp offsets are calibrated out using one basic multimeter and stored permanently in STM32 Flash.
-- **Low cost:** **~473 EGP (~$9 USD)** on perfboard or **~455 EGP (~$8.50 USD)** if ordering the KiCad PCB—see the full supplier-linked [Egypt BOM](https://github.com/AhmedH2O/Power-L-Meter/blob/main/Manufacturing-Files/BOM/bom-egypt.md).
+- **Low cost:** **\~473 EGP (around $9 USD)** on perfboard or **\~455 EGP (around $8.50 USD)** if ordering the KiCad PCB—see the full supplier-linked [Egypt BOM](https://github.com/AhmedH2O/Power-L-Meter/blob/main/Manufacturing-Files/bom/bom-egypt.md).
 
 ### Software & Simulation Workflow (`Scripts/Python_application`)
 The single-file Python (`PySide6`) desktop app talks over 2-way USB CDC (`115200` baud) and turns a ~7-second capture into usable design data:
