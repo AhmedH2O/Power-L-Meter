@@ -6114,7 +6114,7 @@
 	)
 	(wire
 		(pts
-			(xy 20.32 71.12) (xy 31.75 71.12)
+			(xy 20.32 68.58) (xy 31.75 68.58)
 		)
 		(stroke
 			(width 0)
@@ -6643,7 +6643,7 @@
 		(uuid "fdfeaf84-70cc-494f-9a7c-0eef383b74e7")
 	)
 	(label "ADC_shunt"
-		(at 99.06 60.96 0)
+		(at 99.06 53.34 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -6683,7 +6683,7 @@
 		(uuid "26a8169b-40eb-4854-adb0-89d2ce8c5190")
 	)
 	(label "Mcu_discharge"
-		(at 20.32 63.5 0)
+		(at 20.32 66.04 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -6703,7 +6703,7 @@
 		(uuid "315b1cdf-6022-44f6-997e-532eb1123dac")
 	)
 	(label "Sense+"
-		(at 99.06 55.88 0)
+		(at 99.06 60.96 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -6713,7 +6713,7 @@
 		(uuid "328b49c3-2848-48c5-89f0-33e0625a5f28")
 	)
 	(label "Sense-"
-		(at 99.06 53.34 0)
+		(at 99.06 58.42 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -6723,7 +6723,7 @@
 		(uuid "48088f8d-6c64-4675-a4b0-55c6a3e5c319")
 	)
 	(label "ADC_vcap"
-		(at 99.06 58.42 0)
+		(at 99.06 55.88 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -6843,7 +6843,7 @@
 		(uuid "afb61616-7281-46b7-b7be-28ecc96237eb")
 	)
 	(label "Mcu_charge"
-		(at 20.32 66.04 0)
+		(at 20.32 63.5 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -6853,7 +6853,7 @@
 		(uuid "b5e45507-0e6b-4216-a6ec-0e103e2e7ab7")
 	)
 	(label "SD"
-		(at 20.32 71.12 0)
+		(at 20.32 68.58 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -7362,7 +7362,7 @@
 				)
 			)
 		)
-		(property "Value" "4.7k"
+		(property "Value" "5.1k"
 			(at 240.03 114.554 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9335,7 +9335,7 @@
 				)
 			)
 		)
-		(property "Value" "4.7k"
+		(property "Value" "5.1k"
 			(at 119.38 138.43 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10454,7 +10454,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "4.7k"
+		(property "Value" "5.1k"
 			(at 190.5 48.2599 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10535,7 +10535,7 @@
 				)
 			)
 		)
-		(property "Value" "4.7k"
+		(property "Value" "5.1k"
 			(at 240.03 119.888 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10993,7 +10993,6 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(fields_autoplaced yes)
 		(uuid "6043f11e-4bd6-4619-b938-b30489124bfb")
 		(property "Reference" "#PWR030"
 			(at 111.76 57.15 0)
@@ -11007,7 +11006,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 111.76 55.88 0)
+			(at 111.76 54.61 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -12216,7 +12215,7 @@
 				)
 			)
 		)
-		(property "Value" "4.7k"
+		(property "Value" "5.1k"
 			(at 151.13 173.99 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12810,7 +12809,7 @@
 				)
 			)
 		)
-		(property "Value" "4.7k"
+		(property "Value" "5.1k"
 			(at 180.34 92.71 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13211,7 +13210,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "4.7k"
+		(property "Value" "5.1k"
 			(at 112.014 44.45 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13553,7 +13552,7 @@
 				)
 			)
 		)
-		(property "Value" "4.7k"
+		(property "Value" "5.1k"
 			(at 114.3 171.45 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -15020,7 +15019,7 @@
 				)
 			)
 		)
-		(property "Value" "4.7k"
+		(property "Value" "5.1k"
 			(at 151.13 140.97 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -16846,7 +16845,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "4.7k"
+		(property "Value" "5.1k"
 			(at 74.93 142.2399 0)
 			(show_name no)
 			(do_not_autoplace no)
