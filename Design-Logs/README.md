@@ -4,7 +4,7 @@ This folder contains the hardware iterations, failed attempts, LTspice simulatio
 
 - **Firmware & Python Analyzer :** ([Python_application](../Scripts/Python_application) | [Stm32_firmware](../Scripts/Stm32_firmware))
 - **KiCad Schematic & PCB:** [Manufacturing-Files/Kicad](../Manufacturing-Files/Kicad)
-- **Egypt BOM & Alternatives:** [Manufacturing-Files/bom/bom-egypt.md](../Manufacturing-Files/bom/bom-egypt.md)
+- **Egypt BOM & Alternatives:** [Manufacturing-Files/bom/bom-egypt.md](../Manufacturing-Files/BOM/bom-egypt.md)
 
 ---
 
@@ -172,7 +172,7 @@ Instead of adding a separate current-source circuit, the DCR pre-test reuses the
 ![Power-L-Meter 3D PCB Render](./Schematics/3d.png)
 
 - **KiCad schematic & PCB files:** [Manufacturing-Files/Kicad](../Manufacturing-Files/Kicad)
-- **Egypt BOM & Local Alternatives:** [Manufacturing-Files/bom/bom-egypt.md](../Manufacturing-Files/bom/bom-egypt.md)
+- **Egypt BOM & Local Alternatives:** [Manufacturing-Files/bom/bom-egypt.md](../Manufacturing-Files/BOM/bom-egypt.md)
 
 ### Why There Is No Onboard Screen (USB-to-PC Pipeline)
 
@@ -205,9 +205,7 @@ Compared to the earlier standalone breadboard tests, a few values and details we
 Moving from the breadboard to a soldered perfboard prototype with short, heavy copper paths for the 20 A pulse loop eliminated both breadboard artifacts completely: idle shunt baseline dropped from `0.3–0.7 A` down to `~10–15 mA` (`1–2` ADC counts), and the `1 µs` negative turn-on dip vanished.
 
 ### STM32 Firmware & Python Desktop Analyzer
-
-- **Full Usage Guide, Calibration Walkthrough & Code:** [Scripts/README.md](../Scripts/README.md)
-- **Python Desktop App:** [Scripts/Python_application](../Scripts/Python_application)
+- **Python Desktop App (Contains Full Usage Guide, Calibration Walkthrough & Code):** [Scripts/Python_application](../Scripts/Python_application)
 - **STM32 Firmware:** [Scripts/Stm32_firmware](../Scripts/Stm32_firmware)
 
 Key software features built and verified on salvaged SMPS inductors:
