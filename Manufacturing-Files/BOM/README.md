@@ -45,7 +45,7 @@ Because the Power-L-Meter includes a built-in software calibration wizard (saved
 | | | | | **CIRCUIT BOM TOTAL (with Perfboard)** | | **~473 EGP** |
 | | | | | **CIRCUIT BOM TOTAL (if ordering KiCad PCB)** | | **~455 EGP** |
 
-*(Tip: If `IR2110` is in stock at Free-Electronic for 80 EGP instead of 115 EGP, the total drops to **~438 EGP**.)*
+<h6>Tip: If IR2110 is in stock at Free-Electronic for 80 EGP instead of 115 EGP, the total drops to ~438 EGP.</h6>
 
 ### Exact Breakdown of the 27 Assorted 1/4 W Resistors
 Give this exact list to the shop counter (every value is standard 1/4 W):
@@ -59,7 +59,7 @@ Give this exact list to the shop counter (every value is standard 1/4 W):
 - `3×` **10 kΩ** — `R6`, `R19`, `R24`
 - `2×` **47 kΩ** — `R10`, `R13`
 
-*(Note: You can buy Free-Electronic's `100-piece` or `600-piece` 1/4 W kit if you want spares for other projects, or buy just these exact counts loose for ~9 EGP total.)*
+<h6>Note: You can buy Free-Electronic's 100-piece or 600-piece 1/4 W kit if you want spares for other projects, or buy just these exact counts loose for ~9 EGP total.</h6>
 
 ---
 
@@ -72,7 +72,7 @@ If this is your first STM32 hardware build, make sure you have these items—**y
 | **ST-Link V2 USB Programmer** | **Required to upload firmware to the Black Pill.** It plugs into your PC USB port and connects via 4 included jumper wires to the `3V3`, `GND`, `SWDIO`, and `SWCLK` pins on the Black Pill. | [Makers Electronics (140 EGP)](https://makerselectronics.com/product/st-link-debuggerprogrammer-stm8stm32/) \| [Free-Electronic (220 EGP)](https://free-electronic.com/product/st-link-v2-programmer-stm-emulator/) | ~140 – 220 |
 | **12 V DC Power Adapter (1 A – 2 A)** | Powers the `4 mF` pulse capacitor bank, gate driver, and op-amps. Any working 12 V wall brick (such as an old Wi-Fi router adapter) works fine—cut the plug off or use a DC jack into `J1`. | [Makers Electronics (12 V 2 A)](https://makerselectronics.com/product/high-quality-adapter-12v-2a-with-si/) | ~100 – 150 |
 | **USB-C Data Cable** | Connects the Black Pill to your PC so the Python desktop app can control the tester and read data. Must be a **data** cable (not a charge-only phone cable). | [Makers Electronics (USB Cables)](https://makerselectronics.com/product-category/wires-cables-heat-shrink/usb-cable/) | ~40 – 60 |
-| **Digital Multimeter (Any Basic DMM)** | Required once during the guided **Calibration Wizard** (measures `R_chg`, `3.3 V`, `12 V`, and millivolt shunt/sense voltages so the tester becomes accurate). | Any basic `200 Ω` / `200 mV` / `20 V` multimeter | *(Bench tool)* |
+| **Digital Multimeter (Any Basic DMM)** | Required once during the guided **Calibration Wizard** (measures R<sub>chg</sub>, `3.3 V`, `12 V`, and millivolt shunt/sense voltages so the tester becomes accurate). | Any basic `200 Ω` / `200 mV` / `20 V` multimeter | *(Bench tool)* |
 | **Soldering Iron, Solder & Flux** | To assemble the PCB or perfboard. Use thick solder/copper wire along the `C4–C7 → DUT+ / DUT- → Q1 → R_shunt → GND` high-current path. | Local hardware / electronics shop | *(Bench tool)* |
 
 ---
@@ -85,7 +85,7 @@ If your supplier is out of a specific part, these drop-in or near-drop-in swaps 
 | :--- | :--- | :--- |
 | **`STM32F401RCT6` / `CCU6`** | **`STM32F411CEU6` Black Pill** | Same Black Pill pinout and USB setup; runs the same firmware cleanly (just select `STM32F411CE` in CubeIDE). |
 | **`IR2110` / `IR2110S`** | **`IR2113`** (drop-in) or **`TC4427` / `ICL7667`** | **Prefer DIP-14 `IR2110` / `IR2113`**—it avoids SMD soldering and has the built-in latched `SD` hardware shutdown pin. Cheap `TC4427`/`ICL7667` drivers lack an `SD` latch pin and would require extra logic to keep hardware overcurrent protection. |
-| **`IRFZ44N`** | **`IRF3205`** (20 EGP), **`IRL540N`**, **`IRF1404`**, **`STP55NF06`** | [IRF3205 at Makers (20 EGP)](https://makerselectronics.com/product/irf3205-n-channel-power-mosfet-trans/) is actually an upgrade (`8 mΩ` vs `17.5 mΩ`). Avoid high-voltage `400–600 V` MOSFETs (`IRF740`/`IRF840`)—their high on-resistance wastes too much voltage at 12 V. |
+| **`IRFZ44N`** | **`IRF3205`** (20 EGP), **`IRL540N`**, **`IRF1404`**, **`STP55NF06`** | [IRF3205 at Makers (20 EGP)](https://makerselectronics.com/product/irf3205-n-channel-power-mosfet-trans/) is actually an upgrade (`8 mΩ` vs `17.5 mΩ` R<sub>DS(on)</sub>). Avoid high-voltage `400–600 V` MOSFETs (`IRF740`/`IRF840`)—their high on-resistance wastes too much voltage at 12 V. |
 | **`FR207`** | **`UF4007`** (1 EGP), **`HER207`**, **`HER308`**, **`1N5822`** | [UF4007 at Makers (1 EGP)](https://makerselectronics.com/product/diodes-fast-recovery-rectifier-uf4007-1-7v1a-75ns-1a-1kv-do-41/) is ultrafast (`75 ns`). **Never** use a slow `1N4007` rectifier diode here. |
 | **`2N2222A` & `2N2907A`** | **`BC337` (NPN) + `BC327` (PNP)** | [BC337 at Makers (0.75 EGP)](https://makerselectronics.com/product/bc337-npn-amplifier-transistor-800ma/) handles `800 mA` easily. **Watch the pinout:** `BC337`/`BC327` (`C-B-E`) are reversed compared to `2N2222A`/`2N2907A` (`E-B-C`). Avoid `100 mA` `BC547`/`BC557` since DCR draws `~210 mA`. |
 | **`LM393`** | **`LM2903`** (drop-in) or **`LM339`** (14-pin quad) | Must be a ground-sensing single-supply open-collector comparator. **Do not** substitute `LM311` (cannot read down to `0 V`) or `LM358` (too slow for sub-µs fault cutoff). |
