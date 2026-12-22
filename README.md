@@ -40,6 +40,10 @@ The single-file Python (`PySide6`) desktop app talks over 2-way USB CDC (`115200
 - **MATLAB / Simulink Lookup Tables:** Exports a 25-point `lut_25pt.csv` (`I_A`, `L_diff_uH`, `L_sec_uH`, `Psi_uWb`, `Energy_uJ`, `P_cu` at 25 °C & 100 °C) that drops straight into **Simscape Electrical Nonlinear Inductor** (*Tabulated magnetic flux vs. current*) or standard **1-D Lookup Table** blocks.
 - **Built-in Nonlinear SMPS Calculator:** Evaluates **Buck**, **Boost**, and **Buck-Boost** operating points directly on the inductor's measured L<sub>diff</sub>(I) curve and hot DCR—iterating true bias-dependent ripple ΔI<sub>L</sub>, checking CCM/DCM mode, shading the operating ripple band onto L(I), and reporting **PASS / MARGINAL / FAIL**.
 - **Organized Per-Test Output:** Every run creates its own timestamped folder containing `raw_capture.csv` (reloadable offline anytime), a printable **`report.html`** datasheet, 5 high-res PNG plots, `lut_25pt.csv`, and `ltspice_model.txt`.
+### Measured Precision, Accuracy & Honest Trade-Offs
+- **Repeatability (bench-measured):** **`0.16% – 0.34%`** back-to-back on L<sub>0</sub> (`0.16%` difference between `42 MHz` overclock and stock `21 MHz`), **`±0.03 A`** on hardware trip current, and **`±0.3 mΩ`** on 4-wire DCR (`0.19 mΩ/LSB`).
+- **Absolute accuracy (1-DMM calibrated):** **±3% to ±5%** on L<sub>0</sub> and I<sub>sat</sub> and **±2% + 1–2 mΩ** on DCR—more than enough for power electronics (where commercial inductors carry ±10%–20% tolerances), verified directly against a Siglent `SDS1104X-E` oscilloscope.
+- **Honest trade-offs vs. $5,500+ commercial DC-bias LCR rigs:** No AC frequency/Q/SRF or core-loss sweep, capped at `12 V` / `~19 A` unipolar pulses, precision 4-wire DCR tops out at `~0.64 Ω` (with a rough 2-wire fallback above that), and calibration accuracy depends on your multimeter. *(Full breakdown in the [Design Logs](https://github.com/AhmedH2O/Power-L-Meter/tree/main/Design-Logs#measured-precision-accuracy--honest-shortcomings).)*
 
 ---
 
